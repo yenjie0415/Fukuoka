@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>福岡手記</title>
+    <style>
+        :root { --ink: #4a4a4a; --paper: #fdfaf1; --accent: #8da399; }
+        body { background: #e5e5e5; font-family: "PingFang TC", sans-serif; margin: 0; padding: 20px; color: var(--ink); line-height: 1.5; }
+        .container { max-width: 550px; margin: 0 auto; padding-bottom: 80px; }
+        
+        /* 極簡手繪富士山 */
+        .header-art { text-align: center; margin: 20px 0 40px 0; position: relative; height: 60px; }
+        .sun { width: 20px; height: 20px; background: #e67e22; border-radius: 50%; position: absolute; left: 56%; top: 0; }
+        .fuji { width: 70px; height: 35px; background: #8da399; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); border-radius: 40px 40px 0 0; }
+        .fuji::after { content: ""; position: absolute; top: 0; left: 15px; right: 15px; height: 10px; background: white; border-radius: 40px 40px 0 0; }
+
+        .day-header { background: #7a8d84; color: white; padding: 4px 12px; border-radius: 4px; margin: 25px 0 12px 0; display: inline-block; font-size: 13px; font-weight: bold; }
+
+        .trip-card { 
+            background: #fff; margin-bottom: 18px; padding: 16px;
+            border: 1.5px solid #4a4a4a; border-radius: 3px 6px 4px 8px / 6px 3px 8px 4px;
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.05); position: relative;
+        }
+
+        .card-header { display: flex; align-items: flex-start; gap: 10px; }
+        .checkbox { width: 22px; height: 22px; border: 1.5px solid #555; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; background: #fff; flex-shrink: 0; color: var(--accent); margin-top: 2px; }
+        
+        .time-box { font-size: 0.8rem; color: #888; font-weight: bold; width: 80px; flex-shrink: 0; }
+        .trip-title { font-size: 1rem; font-weight: bold; flex: 1; }
+
+        .icon-bar { display: flex; gap: 15px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #eee; }
+        .icon-btn { cursor: pointer; display: flex; align-items: center; gap: 5px; font-size: 0.85rem; color: #666; padding: 8px 0; }
+        
+        textarea.comment-input { width: 100%; height: 80px; background: var(--paper); border: 1px solid #ddd; border-radius: 4px; padding: 10px; box-sizing: border-box; margin-top: 10px; font-family: inherit; font-size: 14px; outline: none; }
+        .action-link { font-size: 11px; color: #cc9999; cursor: pointer; text-align: right; margin-top: 6px; display: block; padding: 8px; }
+        
+        .photo-frame { position: relative; margin-top: 12px; text-align: center; }
+        .big-photo { width: 100%; border: 6px solid white; box-shadow: 0 3px 8px rgba(0,0,0,0.1); transform: rotate(-1deg); box-sizing: border-box; display: block; }
+        .tape { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 60px; height: 18px; background: rgba(212, 163, 115, 0.25); z-index: 1; }
+
+        .export-btn { width: 100%; margin: 30px 0; padding: 15px; background: #7a8d84; color: white; border: 1.5px solid #4a4a4a; border-radius: 40px; font-size: 15px; font-weight: bold; cursor: pointer; }
+
+        @media print {
+            .export-btn, .icon-bar, .action-link, .checkbox, input[type="file"] { display: none !important; }
+            body { background: white; }
+            .trip-card { box-shadow: none; border: 1px solid #eee; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-art"><div class="sun"></div><div class="fuji"></div></div>
+    <div id="itinerary"></div>
+    <button class="export-btn" onclick="window.print()">📔 儲存為 PDF 紀念冊</button>
+</div>
+
+<script>
+    const trips = [
+        { day: '1.15 (四)', time: '04:00', loc: '頭城家 → 出發' },
+        { day: '1.15 (四)', time: '06:00', loc: '桃園機場T2 → 集合' },
+        { day: '1.15 (四)', time: '08:00-11:15', loc: 'TPE → FUK 飛行' },
+        { day: '1.15 (四)', time: '12:30', loc: 'FUK國際線 → 酒店' },
+        { day: '1.15 (四)', time: '12:30-14:00', loc: '中洲川端站 → 天神' },
+        { day: '1.15 (四)', time: '午餐', loc: '一路上餐廳' },
+        { day: '1.15 (四)', time: '下午', loc: '天神採購' },
+        { day: '1.15 (四)', time: '晚餐', loc: '一路上餐廳/超市' },
+        { day: '1.15 (四)', time: '休息', loc: '皇家花園CANVAS酒店' },
+        { day: '1.16 (五)', time: '07:00', loc: '酒店起床' },
+        { day: '1.16 (五)', time: '07:50-08:10', loc: '酒店 → 集合點' },
+        { day: '1.16 (五)', time: '09:10-10:40', loc: '太宰府 (1h30m)' },
+        { day: '1.16 (五)', time: '12:40-13:40', loc: '近鐵別府索道' },
+        { day: '1.16 (五)', time: '14:10-16:30', loc: '由布院小鎮' },
+        { day: '1.16 (五)', time: '16:30-18:20', loc: '由布院 → 博多' },
+        { day: '1.16 (五)', time: '18:30-19:00', loc: '牛腸鍋晚餐' },
+        { day: '1.17 (六)', time: '07:30', loc: '起床' },
+        { day: '1.17 (六)', time: '08:00', loc: '酒店 → 川端商店街' },
+        { day: '1.17 (六)', time: '09:00-10:30', loc: '櫛田神社' },
+        { day: '1.17 (六)', time: '10:30', loc: '(A) 柳橋市場 (B) 麵包超人' },
+        { day: '1.17 (六)', time: '下午', loc: '唐吉軻德與屋台' },
+        { day: '1.18 (日)', time: '08:30', loc: '酒店 → 福岡機場' },
+        { day: '1.18 (日)', time: '12:15-13:50', loc: 'FUK → TPE 飛行' }
+    ];
+
+    let data = JSON.parse(localStorage.getItem('fuk_vFinal')) || trips.map(t => ({...t, id: Math.random(), done: false, note: '', photo: null, open: false}));
+
+    function render() {
+        const list = document.getElementById('itinerary');
+        let html = ''; let lastDay = '';
+        data.forEach((item, i) => {
+            if (item.day !== lastDay) { html += `<div class="day-header">${item.day}</div>`; lastDay = item.day; }
+            html += `
+                <div class="trip-card">
+                    <div class="card-header" onpointerdown="lp(${i})" onpointerup="clp()" onpointerleave="clp()">
+                        <div class="checkbox" onclick="event.stopPropagation(); tk(${i})">${item.done ? '✓' : ''}</div>
+                        <div class="time-box">${item.time}</div>
+                        <span class="trip-title">${item.loc}</span>
+                    </div>
+                    <div class="icon-bar">
+                        <div class="icon-btn" onclick="on(${i})"><span>✎</span> 紀錄</div>
+                        <div class="icon-btn" onclick="document.getElementById('f-${i}').click()"><span>📷</span> 照片</div>
+                        <input type="file" id="f-${i}" style="display:none" accept="image/*" onchange="up(${i}, this)">
+                    </div>
+                    <div class="content-area">
+                        ${item.open || item.note ? `<textarea class="comment-input" onchange="un(${i}, this.value)">${item.note}</textarea><span class="action-link" onclick="cn(${i})">✕ 清除備註</span>` : ''}
+                        ${item.photo ? `<div class="photo-frame"><div class="tape"></div><img src="${item.photo}" class="big-photo"><span class="action-link" onclick="dp(${i})">✕ 移除照片</span></div>` : ''}
+                    </div>
+                </div>`;
+        });
+        list.innerHTML = html;
+        localStorage.setItem('fuk_vFinal', JSON.stringify(data));
+    }
+
+    let timer;
+    function lp(i) { timer = setTimeout(() => { 
+        const nt = prompt("修改時間:", data[i].time); const nl = prompt("修改行程:", data[i].loc);
+        if(nt) data[i].time = nt; if(nl) data[i].loc = nl; render();
+    }, 3000); }
+    function clp() { clearTimeout(timer); }
+
+    function up(i, input) {
+        const file = input.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const cvs = document.createElement('canvas');
+                const s = 800; let w = img.width, h = img.height;
+                if (w > h && w > s) { h *= s / w; w = s; } else if (h > s) { w *= s / h; h = s; }
+                cvs.width = w; cvs.height = h;
+                cvs.getContext('2d').drawImage(img, 0, 0, w, h);
+                data[i].photo = cvs.toDataURL('image/jpeg', 0.7); render();
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function tk(i) { data[i].done = !data[i].done; render(); }
+    function on(i) { data[i].open = !data[i].open; render(); }
+    function cn(i) { if(confirm('清除文字？')){data[i].note = ''; data[i].open = false; render();} }
+    function un(i, v) { data[i].note = v; localStorage.setItem('fuk_vFinal', JSON.stringify(data)); }
+    function dp(i) { if(confirm('移除照片？')){data[i].photo = null; render();} }
+    render();
+</script>
+</body>
+</html>
